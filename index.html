@@ -1,0 +1,4277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+>
+
+<title>Rotas - Gestão de Locais</title>
+
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+>
+
+<style>
+
+*{
+    box-sizing:border-box
+}
+
+html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    font-family:Arial,sans-serif;
+    background:#0f172a
+}
+
+body{
+    display:flex;
+    flex-direction:column
+}
+
+#menu{
+    display:flex;
+    gap:6px;
+    padding:6px;
+    overflow-x:auto;
+    background:#0f172a;
+    border-bottom:1px solid #334155;
+    z-index:2000
+}
+
+button{
+    border:0;
+    border-radius:6px;
+    padding:8px 10px;
+    font-size:11px;
+    font-weight:bold;
+    white-space:nowrap;
+    cursor:pointer
+}
+
+.btn-gps{
+    background:#10b981;
+    color:#fff
+}
+
+.btn-rota{
+    background:#2563eb;
+    color:#fff
+}
+
+.btn-reset{
+    background:#f59e0b;
+    color:#fff
+}
+
+.btn-limpar{
+    background:#ef4444;
+    color:#fff
+}
+
+.btn-rotas{
+    background:#7c3aed;
+    color:#fff
+}
+
+#pesquisa{
+    position:relative;
+    display:flex;
+    gap:5px;
+    padding:6px;
+    background:#1e293b;
+    border-bottom:1px solid #334155;
+    z-index:1900
+}
+
+#campoPesquisa{
+    flex:1;
+    min-width:0;
+    border:0;
+    border-radius:6px;
+    padding:9px;
+    font-size:13px;
+    outline:none
+}
+
+#btnPesquisar{
+    background:#6366f1;
+    color:white
+}
+
+#resultadosPesquisa{
+    position:absolute;
+    top:100%;
+    left:6px;
+    right:6px;
+    max-height:220px;
+    overflow-y:auto;
+    background:white;
+    border-radius:0 0 7px 7px;
+    box-shadow:0 4px 10px rgba(0,0,0,.4);
+    z-index:3000;
+    display:none
+}
+
+.resultado{
+    padding:10px;
+    border-bottom:1px solid #ddd;
+    color:#111827;
+    font-size:12px;
+    cursor:pointer
+}
+
+.resultado:hover{
+    background:#f1f5f9
+}
+
+.resultado small{
+    display:block;
+    color:#64748b;
+    margin-top:2px
+}
+
+#info-rota{
+    background:#1e293b;
+    color:#f8fafc;
+    padding:6px 10px;
+    font-size:11px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:1px solid #334155;
+    z-index:1500
+}
+
+#mapa-container{
+    flex:1;
+    min-height:0;
+    position:relative
+}
+
+#mapa{
+    width:100%;
+    height:100%
+}
+
+.fab-container{
+    position:absolute;
+    right:16px;
+    bottom:24px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    z-index:10000;
+    pointer-events:none
+}
+
+.fab{
+    width:52px;
+    height:52px;
+    min-width:52px;
+    min-height:52px;
+    padding:0;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border:2px solid rgba(255,255,255,.2);
+    box-shadow:0 4px 12px rgba(0,0,0,.6);
+    color:white;
+    font-size:21px;
+    text-decoration:none;
+    pointer-events:auto
+}
+
+.fab-gmaps{
+    background:#4285f4
+}
+
+.fab-gmaps.desativado{
+    background:#334155;
+    opacity:.5;
+    pointer-events:none
+}
+
+.fab-centralizar{
+    background:#8b5cf6
+}
+
+.fab-trava{
+    background:#f59e0b
+}
+
+.fab-trava.fixo{
+    background:#64748b
+}
+
+.vtr-ponto{
+    width:20px;
+    height:20px;
+    border-radius:50%;
+    background:#ef4444;
+    border:3px solid white;
+    box-shadow:0 2px 7px rgba(0,0,0,.7)
+}
+
+.local-marker{
+    position:relative;
+    width:32px;
+    height:42px
+}
+
+.local-pin{
+    position:absolute;
+    top:12px;
+    left:7px;
+    width:18px;
+    height:18px;
+    background:#2563eb;
+    border:2px solid white;
+    border-radius:50% 50% 50% 0;
+    transform:rotate(-45deg);
+    box-shadow:0 2px 5px rgba(0,0,0,.5);
+    transition:background .2s ease
+}
+
+.local-visitado .local-pin{
+    background:#10b981
+}
+
+.local-pin::after{
+    content:"";
+    position:absolute;
+    width:7px;
+    height:7px;
+    top:3px;
+    left:3px;
+    background:white;
+    border-radius:50%
+}
+
+.local-nome{
+    position:absolute;
+    bottom:38px;
+    left:50%;
+    transform:translateX(-50%);
+    background:white;
+    color:#111827;
+    padding:3px 6px;
+    border-radius:5px;
+    font-size:11px;
+    font-weight:bold;
+    white-space:nowrap;
+    box-shadow:0 1px 5px rgba(0,0,0,.4);
+    max-width:180px;
+    overflow:hidden;
+    text-overflow:ellipsis
+}
+
+.popup-local{
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    min-width:150px
+}
+
+.popup-local b{
+    font-size:13px
+}
+
+.btn-pop{
+    border:0;
+    padding:7px;
+    border-radius:5px;
+    color:white;
+    font-size:11px;
+    font-weight:bold
+}
+
+.btn-pop-visita{
+    background:#10b981
+}
+
+.btn-pop-pendente{
+    background:#f59e0b
+}
+
+.btn-pop-deletar{
+    background:#ef4444
+}
+
+
+/* =========================================================
+   PAINEL DE ROTAS SALVAS
+========================================================= */
+
+#painelRotas{
+    position:fixed;
+    top:0;
+    left:0;
+    right:0;
+    bottom:0;
+    background:rgba(0,0,0,.65);
+    z-index:50000;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:15px
+}
+
+#caixaRotas{
+    width:100%;
+    max-width:430px;
+    max-height:90vh;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    background:#f8fafc;
+    border-radius:12px;
+    box-shadow:0 8px 30px rgba(0,0,0,.6)
+}
+
+#cabecalhoRotas{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:14px;
+    background:#0f172a;
+    color:white
+}
+
+#cabecalhoRotas strong{
+    font-size:16px
+}
+
+#btnFecharRotas{
+    background:#ef4444;
+    color:white;
+    font-size:16px;
+    padding:5px 9px
+}
+
+#acoesRotas{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+    padding:10px;
+    background:#e2e8f0
+}
+
+.btn-acao-rota{
+    padding:10px;
+    color:white;
+    border-radius:7px
+}
+
+.btn-salvar-rota{
+    background:#10b981
+}
+
+.btn-exportar-rota{
+    background:#2563eb
+}
+
+.btn-importar-rota{
+    background:#7c3aed
+}
+
+.btn-fechar-rota{
+    background:#64748b
+}
+
+#listaRotas{
+    padding:10px;
+    overflow-y:auto;
+    flex:1
+}
+
+.item-rota{
+    background:white;
+    border:1px solid #cbd5e1;
+    border-radius:8px;
+    margin-bottom:8px;
+    padding:10px;
+    color:#111827
+}
+
+.item-rota-topo{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px
+}
+
+.item-rota-nome{
+    font-weight:bold;
+    font-size:14px;
+    overflow:hidden;
+    text-overflow:ellipsis
+}
+
+.item-rota-info{
+    color:#64748b;
+    font-size:11px;
+    margin-top:4px
+}
+
+.item-rota-acoes{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:5px;
+    margin-top:8px
+}
+
+.btn-carregar-rota{
+    background:#2563eb;
+    color:white
+}
+
+.btn-excluir-rota{
+    background:#ef4444;
+    color:white
+}
+
+.sem-rotas{
+    text-align:center;
+    color:#64748b;
+    padding:25px 10px;
+    font-size:13px
+}
+
+#inputImportarRota{
+    display:none
+}
+
+</style>
+
+</head>
+
+<body>
+
+
+<div id="menu">
+
+<button
+    class="btn-gps"
+    onclick="iniciarGPS()"
+>
+📍 Minha Posição
+</button>
+
+<button
+    class="btn-rota"
+    onclick="iniciarPatrulhamento()"
+>
+🚓 Próximo local
+</button>
+
+<button
+    class="btn-rotas"
+    onclick="abrirPainelRotas()"
+>
+📂 Rotas
+</button>
+
+<button
+    class="btn-reset"
+    onclick="resetarStatusLocais()"
+>
+🔄 Resetar locais
+</button>
+
+<button
+    class="btn-limpar"
+    onclick="limparTudo()"
+>
+🗑️ Excluir locais
+</button>
+
+</div>
+
+
+<div id="pesquisa">
+
+<input
+    id="campoPesquisa"
+    type="search"
+    placeholder="🔎 Pesquisar rua, praça, avenida..."
+    autocomplete="off"
+>
+
+<button id="btnPesquisar">
+Pesquisar
+</button>
+
+<div id="resultadosPesquisa"></div>
+
+</div>
+
+
+<div id="info-rota">
+
+<span id="texto-status">
+Carregando locais...
+</span>
+
+<strong
+    id="status-gps"
+    style="color:#94a3b8"
+>
+GPS off
+</strong>
+
+</div>
+
+
+<div id="mapa-container">
+
+<div id="mapa"></div>
+
+
+<div class="fab-container">
+
+<a
+    id="btnGoogleMaps"
+    href="#"
+    target="_blank"
+    class="fab fab-gmaps desativado"
+    title="Abrir no Google Maps"
+>
+🗺️
+</a>
+
+
+<button
+    id="btnTrava"
+    class="fab fab-trava"
+    onclick="alternarTrava()"
+    title="Permitir adicionar locais"
+>
+🔓
+</button>
+
+
+<button
+    class="fab fab-centralizar"
+    onclick="centralizarVTR()"
+    title="Centralizar VTR"
+>
+🎯
+</button>
+
+</div>
+
+</div>
+
+
+<!-- =====================================================
+     PAINEL DE ROTAS SALVAS
+===================================================== -->
+
+<div id="painelRotas">
+
+<div id="caixaRotas">
+
+<div id="cabecalhoRotas">
+
+<strong>
+📂 Rotas salvas
+</strong>
+
+<button
+    id="btnFecharRotas"
+    onclick="fecharPainelRotas()"
+>
+✕
+</button>
+
+</div>
+
+
+<div id="acoesRotas">
+
+<button
+    class="btn-acao-rota btn-salvar-rota"
+    onclick="salvarRotaAtual()"
+>
+💾 Salvar atual
+</button>
+
+
+<button
+    class="btn-acao-rota btn-exportar-rota"
+    onclick="exportarRotaSelecionada()"
+>
+📤 Exportar
+</button>
+
+
+<button
+    class="btn-acao-rota btn-importar-rota"
+    onclick="abrirImportacaoRota()"
+>
+📥 Importar
+</button>
+
+
+<button
+    class="btn-acao-rota btn-fechar-rota"
+    onclick="fecharPainelRotas()"
+>
+Fechar
+</button>
+
+</div>
+
+
+<div id="listaRotas"></div>
+
+
+<input
+    type="file"
+    id="inputImportarRota"
+    accept=".json,application/json"
+>
+
+</div>
+
+</div>
+
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+
+/* =========================================================
+   MAPA
+========================================================= */
+
+const mapa=L.map("mapa",{
+    zoomControl:false,
+    preferCanvas:true,
+    zoomAnimation:false,
+    fadeAnimation:false,
+    markerZoomAnimation:false
+}).setView([-15.7801,-47.9292],4);
+
+
+L.tileLayer(
+    "https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}",
+    {
+        maxZoom:20,
+        subdomains:["mt0","mt1","mt2","mt3"]
+    }
+).addTo(mapa);
+
+
+/* =========================================================
+   CONFIGURAÇÃO DE RASTREAMENTO
+========================================================= */
+
+const CONFIG={
+
+    raioChegada:40,
+
+    precisaoMaxima:80,
+
+    intervaloRecalculo:6000,
+
+    distanciaMaximaForaRota:70,
+
+    distanciaAvancoRota:35,
+
+    zoomVTR:18,
+
+    precisaoAceitavel:50,
+
+    precisaoRuim:100,
+
+    velocidadeMinimaMovimento:2,
+
+    velocidadeMaximaAceita:180,
+
+    distanciaMaximaSaltoGPS:120,
+
+    tempoMaximoGPS:5000,
+
+    suavizacaoParado:.35,
+
+    suavizacaoMovimento:.75,
+
+    previsaoSegundos:.7,
+
+    limiteAjusteEstrada:35,
+
+    distanciaBuscaEstrada:80,
+
+    intervaloMapa:1000/30
+
+};
+
+
+/* =========================================================
+   ESTADO
+========================================================= */
+
+let minhaPosicao=null;
+
+let minhaPrecisao=null;
+
+let marcadorVTR=null;
+
+let watchId=null;
+
+let locaisFixos=false;
+
+let patrulhamentoAtivo=false;
+
+let calculando=false;
+
+let indiceLocalAtual=null;
+
+let rotaAtual=null;
+
+let pontosRotaAtual=[];
+
+let marcadoresLocais=[];
+
+let ultimoRecalculo=0;
+
+let modoSeguirVTR=true;
+
+let confirmacoesChegada=0;
+
+
+/* =========================================================
+   ESTADO AVANÇADO DO GPS
+========================================================= */
+
+let gpsBruto=null;
+
+let posicaoSuavizada=null;
+
+let ultimaPosicaoGPS=null;
+
+let ultimoTimestampGPS=0;
+
+let velocidadeAtual=0;
+
+let velocidadeFiltrada=0;
+
+let direcaoAtual=null;
+
+let direcaoFiltrada=null;
+
+let precisaoAtual=Infinity;
+
+let animacaoVTR=null;
+
+let ultimaAtualizacaoVisual=0;
+
+
+/* =========================================================
+   LOCAIS
+========================================================= */
+
+let locais=JSON.parse(
+    localStorage.getItem("meusLocais")||"[]"
+).map(local=>{
+
+    if(Array.isArray(local)){
+
+        return{
+            coords:local,
+            nome:"Local",
+            visitado:false
+        };
+
+    }
+
+    return{
+        coords:local.coords,
+        nome:local.nome||"Local",
+        visitado:!!local.visitado
+    };
+
+});
+
+
+/* =========================================================
+   ROTAS SALVAS
+========================================================= */
+
+let rotasSalvas=JSON.parse(
+    localStorage.getItem("rotasSalvas")||"[]"
+);
+
+let rotaSelecionada=null;
+
+
+/* =========================================================
+   ELEMENTOS
+========================================================= */
+
+const textoStatus=
+document.getElementById("texto-status");
+
+const statusGPS=
+document.getElementById("status-gps");
+
+const campoPesquisa=
+document.getElementById("campoPesquisa");
+
+const resultadosPesquisa=
+document.getElementById("resultadosPesquisa");
+
+const btnPesquisar=
+document.getElementById("btnPesquisar");
+
+const painelRotas=
+document.getElementById("painelRotas");
+
+const listaRotas=
+document.getElementById("listaRotas");
+
+const inputImportarRota=
+document.getElementById("inputImportarRota");
+
+
+/* =========================================================
+   UTILITÁRIOS
+========================================================= */
+
+function salvarLocais(){
+
+    localStorage.setItem(
+        "meusLocais",
+        JSON.stringify(locais)
+    );
+
+    carregarLocais();
+
+}
+
+
+function salvarRotasSalvas(){
+
+    localStorage.setItem(
+        "rotasSalvas",
+        JSON.stringify(rotasSalvas)
+    );
+
+}
+
+
+function distanciaMetros(
+    lat1,
+    lon1,
+    lat2,
+    lon2
+){
+
+    const R=6371000;
+
+    const p1=lat1*Math.PI/180;
+
+    const p2=lat2*Math.PI/180;
+
+    const dp=(lat2-lat1)*Math.PI/180;
+
+    const dl=(lon2-lon1)*Math.PI/180;
+
+    const a=
+        Math.sin(dp/2)**2+
+        Math.cos(p1)*
+        Math.cos(p2)*
+        Math.sin(dl/2)**2;
+
+    return R*2*Math.atan2(
+        Math.sqrt(a),
+        Math.sqrt(1-a)
+    );
+
+}
+
+
+function interpolarPosicao(a,b,t){
+
+    return[
+        a[0]+(b[0]-a[0])*t,
+        a[1]+(b[1]-a[1])*t
+    ];
+
+}
+
+
+function limitar(valor,min,max){
+
+    return Math.max(
+        min,
+        Math.min(max,valor)
+    );
+
+}
+
+
+function formatarDistancia(metros){
+
+    return metros<1000
+        ?Math.round(metros)+"m"
+        :(metros/1000).toFixed(1)+"km";
+
+}
+
+
+function formatarTempo(segundos){
+
+    const minutos=Math.round(segundos/60);
+
+    if(minutos<60)
+        return minutos+"min";
+
+    return(
+        Math.floor(minutos/60)+
+        "h "+
+        (minutos%60)+
+        "m"
+    );
+
+}
+
+
+function escapeHTML(text){
+
+    return String(text)
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#039;");
+
+}
+
+
+function tocarSomChegada(){
+
+    try{
+
+        const AudioCtx=
+            window.AudioContext||
+            window.webkitAudioContext;
+
+        const ctx=new AudioCtx();
+
+        const osc=ctx.createOscillator();
+
+        const gain=ctx.createGain();
+
+        osc.frequency.value=880;
+
+        gain.gain.value=.1;
+
+        osc.connect(gain);
+
+        gain.connect(ctx.destination);
+
+        osc.start();
+
+        osc.stop(
+            ctx.currentTime+.4
+        );
+
+    }catch(e){}
+
+}
+
+
+/* =========================================================
+   SISTEMA DE ROTAS SALVAS
+========================================================= */
+
+function abrirPainelRotas(){
+
+    atualizarListaRotas();
+
+    painelRotas.style.display="flex";
+
+}
+
+
+function fecharPainelRotas(){
+
+    painelRotas.style.display="none";
+
+}
+
+
+function atualizarListaRotas(){
+
+    listaRotas.innerHTML="";
+
+
+    if(!rotasSalvas.length){
+
+        listaRotas.innerHTML=`
+            <div class="sem-rotas">
+                📂 Nenhuma rota salva ainda.<br><br>
+                Marque seus pontos no mapa e toque em
+                <b>💾 Salvar atual</b>.
+            </div>
+        `;
+
+        return;
+
+    }
+
+
+    rotasSalvas.forEach(
+        (rota,index)=>{
+
+            const item=
+                document.createElement("div");
+
+            item.className="item-rota";
+
+
+            const quantidade=
+                Array.isArray(rota.locais)
+                ?rota.locais.length
+                :0;
+
+
+            const data=
+                rota.data
+                ?new Date(rota.data)
+                :null;
+
+
+            let dataTexto="";
+
+
+            if(
+                data&&
+                !isNaN(data.getTime())
+            ){
+
+                dataTexto=
+                    data.toLocaleString(
+                        "pt-BR"
+                    );
+
+            }
+
+
+            item.innerHTML=`
+
+                <div class="item-rota-topo">
+
+                    <div class="item-rota-nome">
+                        📍 ${escapeHTML(
+                            rota.nome||"Rota sem nome"
+                        )}
+                    </div>
+
+                </div>
+
+                <div class="item-rota-info">
+
+                    ${quantidade}
+                    ${
+                        quantidade===1
+                        ?"local"
+                        :"locais"
+                    }
+
+                    ${
+                        dataTexto
+                        ?" • "+escapeHTML(dataTexto)
+                        :""
+                    }
+
+                </div>
+
+                <div class="item-rota-acoes">
+
+                    <button
+                        class="btn-carregar-rota"
+                        onclick="carregarRotaSalva(${index})"
+                    >
+                        ▶️ Carregar
+                    </button>
+
+                    <button
+                        class="btn-excluir-rota"
+                        onclick="excluirRotaSalva(${index})"
+                    >
+                        🗑️ Excluir
+                    </button>
+
+                </div>
+
+            `;
+
+
+            listaRotas.appendChild(item);
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   SALVAR ROTA ATUAL
+========================================================= */
+
+function salvarRotaAtual(){
+
+    if(!locais.length){
+
+        alert(
+            "Não existem locais marcados para salvar."
+        );
+
+        return;
+
+    }
+
+
+    const nome=
+        prompt(
+            "Digite um nome para esta rota:",
+            "Rota "+new Date().toLocaleDateString("pt-BR")
+        );
+
+
+    if(
+        !nome||
+        !nome.trim()
+    )
+        return;
+
+
+    const novaRota={
+
+        id:
+            Date.now()+
+            "_" +
+            Math.random()
+            .toString(36)
+            .substring(2,8),
+
+        nome:nome.trim(),
+
+        data:new Date().toISOString(),
+
+        locais:
+            JSON.parse(
+                JSON.stringify(locais)
+            )
+
+    };
+
+
+    rotasSalvas.push(
+        novaRota
+    );
+
+
+    salvarRotasSalvas();
+
+    atualizarListaRotas();
+
+
+    alert(
+        `✅ Rota "${nome.trim()}" salva com ${locais.length} ${
+            locais.length===1
+            ?"local."
+            :"locais."
+        }`
+    );
+
+}
+
+
+/* =========================================================
+   CARREGAR ROTA SALVA
+========================================================= */
+
+function carregarRotaSalva(index){
+
+    const rota=
+        rotasSalvas[index];
+
+
+    if(!rota||!Array.isArray(rota.locais)){
+
+        alert(
+            "Essa rota está inválida."
+        );
+
+        return;
+
+    }
+
+
+    if(locais.length){
+
+        const confirmar=
+            confirm(
+                `Carregar "${rota.nome}"?\n\n`+
+                `Os ${locais.length} locais atuais serão substituídos pelos ${rota.locais.length} locais desta rota.`
+            );
+
+        if(!confirmar)
+            return;
+
+    }
+
+
+    locais=
+        JSON.parse(
+            JSON.stringify(
+                rota.locais
+            )
+        ).map(local=>{
+
+            return{
+
+                coords:[
+                    Number(local.coords[0]),
+                    Number(local.coords[1])
+                ],
+
+                nome:
+                    local.nome||
+                    "Local",
+
+                visitado:
+                    !!local.visitado
+
+            };
+
+        });
+
+
+    patrulhamentoAtivo=false;
+
+    indiceLocalAtual=null;
+
+    confirmacoesChegada=0;
+
+    limparRota();
+
+    salvarLocais();
+
+    carregarLocais();
+
+
+    if(locais.length){
+
+        const grupo=
+            L.latLngBounds(
+                locais.map(
+                    local=>local.coords
+                )
+            );
+
+        mapa.fitBounds(
+            grupo,
+            {
+                padding:[40,40],
+                maxZoom:18
+            }
+        );
+
+    }
+
+
+    fecharPainelRotas();
+
+
+    textoStatus.textContent=
+        `📂 Rota "${rota.nome}" carregada com ${locais.length} ${
+            locais.length===1
+            ?"local."
+            :"locais."
+        }`;
+
+}
+
+
+/* =========================================================
+   EXCLUIR ROTA SALVA
+========================================================= */
+
+function excluirRotaSalva(index){
+
+    const rota=
+        rotasSalvas[index];
+
+
+    if(!rota)
+        return;
+
+
+    const confirmar=
+        confirm(
+            `Excluir definitivamente a rota "${rota.nome}"?`
+        );
+
+
+    if(!confirmar)
+        return;
+
+
+    rotasSalvas.splice(
+        index,
+        1
+    );
+
+
+    salvarRotasSalvas();
+
+    atualizarListaRotas();
+
+}
+
+
+/* =========================================================
+   EXPORTAR ROTA
+========================================================= */
+
+function exportarRotaSelecionada(){
+
+    if(!rotasSalvas.length){
+
+        alert(
+            "Não existem rotas salvas para exportar."
+        );
+
+        return;
+
+    }
+
+
+    const escolha=
+        prompt(
+            "Digite o número da rota que deseja exportar:\n\n"+
+            rotasSalvas
+            .map(
+                (rota,index)=>
+                    `${index+1} - ${rota.nome}`
+            )
+            .join("\n")
+        );
+
+
+    if(escolha===null)
+        return;
+
+
+    const numero=
+        Number(escolha);
+
+
+    if(
+        !Number.isInteger(numero)||
+        numero<1||
+        numero>rotasSalvas.length
+    ){
+
+        alert(
+            "Número de rota inválido."
+        );
+
+        return;
+
+    }
+
+
+    const rota=
+        rotasSalvas[numero-1];
+
+
+    const dados=
+        JSON.stringify(
+            rota,
+            null,
+            2
+        );
+
+
+    const blob=
+        new Blob(
+            [dados],
+            {
+                type:"application/json"
+            }
+        );
+
+
+    const url=
+        URL.createObjectURL(blob);
+
+
+    const link=
+        document.createElement("a");
+
+
+    link.href=url;
+
+    link.download=
+        nomeArquivoSeguro(
+            rota.nome
+        )+
+        ".json";
+
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+
+    setTimeout(
+        ()=>{
+            URL.revokeObjectURL(url);
+        },
+        1000
+    );
+
+
+    alert(
+        `📤 Rota "${rota.nome}" exportada.`
+    );
+
+}
+
+
+/* =========================================================
+   NOME SEGURO PARA ARQUIVO
+========================================================= */
+
+function nomeArquivoSeguro(nome){
+
+    return String(nome||"rota")
+        .normalize("NFD")
+        .replace(
+            /[\u0300-\u036f]/g,
+            ""
+        )
+        .replace(
+            /[^a-zA-Z0-9_-]+/g,
+            "_"
+        )
+        .replace(
+            /^_+|_+$/g,
+            ""
+        )||
+        "rota";
+
+}
+
+
+/* =========================================================
+   IMPORTAR ROTA
+========================================================= */
+
+function abrirImportacaoRota(){
+
+    inputImportarRota.value="";
+
+    inputImportarRota.click();
+
+}
+
+
+inputImportarRota.addEventListener(
+    "change",
+    evento=>{
+
+        const arquivo=
+            evento.target.files[0];
+
+
+        if(!arquivo)
+            return;
+
+
+        const leitor=
+            new FileReader();
+
+
+        leitor.onload=
+            function(){
+
+                try{
+
+                    const dados=
+                        JSON.parse(
+                            leitor.result
+                        );
+
+
+                    processarRotaImportada(
+                        dados
+                    );
+
+
+                }catch(e){
+
+                    alert(
+                        "❌ Não foi possível ler o arquivo da rota."
+                    );
+
+                }
+
+            };
+
+
+        leitor.onerror=
+            function(){
+
+                alert(
+                    "❌ Erro ao abrir o arquivo."
+                );
+
+            };
+
+
+        leitor.readAsText(
+            arquivo,
+            "UTF-8"
+        );
+
+    }
+);
+
+
+/* =========================================================
+   PROCESSAR ROTA IMPORTADA
+========================================================= */
+
+function processarRotaImportada(
+    dados
+){
+
+    let rotasParaImportar=[];
+
+
+    /*
+       Aceita tanto um arquivo de uma única rota
+       quanto futuramente um arquivo contendo várias.
+    */
+
+    if(
+        dados&&
+        Array.isArray(dados.locais)
+    ){
+
+        rotasParaImportar=[
+            dados
+        ];
+
+    }else if(
+        dados&&
+        Array.isArray(dados.rotas)
+    ){
+
+        rotasParaImportar=
+            dados.rotas;
+
+    }else{
+
+        throw new Error(
+            "Formato inválido"
+        );
+
+    }
+
+
+    let importadas=0;
+
+
+    rotasParaImportar.forEach(
+        rota=>{
+
+            if(
+                !rota||
+                !Array.isArray(rota.locais)
+            )
+                return;
+
+
+            const locaisValidos=
+                rota.locais
+                .filter(
+                    local=>
+                        local&&
+                        Array.isArray(
+                            local.coords
+                        )&&
+                        local.coords.length>=2
+                )
+                .map(
+                    local=>({
+
+                        coords:[
+                            Number(
+                                local.coords[0]
+                            ),
+                            Number(
+                                local.coords[1]
+                            )
+                        ],
+
+                        nome:
+                            String(
+                                local.nome||
+                                "Local"
+                            ),
+
+                        visitado:
+                            !!local.visitado
+
+                    })
+                )
+                .filter(
+                    local=>
+                        Number.isFinite(
+                            local.coords[0]
+                        )&&
+                        Number.isFinite(
+                            local.coords[1]
+                        )&&
+                        Math.abs(
+                            local.coords[0]
+                        )<=90&&
+                        Math.abs(
+                            local.coords[1]
+                        )<=180
+                );
+
+
+            if(!locaisValidos.length)
+                return;
+
+
+            let nome=
+                String(
+                    rota.nome||
+                    "Rota importada"
+                );
+
+
+            /*
+               Evita conflito de nomes.
+            */
+
+            const nomeOriginal=nome;
+
+            let contador=2;
+
+
+            while(
+                rotasSalvas.some(
+                    existente=>
+                        existente.nome===nome
+                )
+            ){
+
+                nome=
+                    `${nomeOriginal} (${contador})`;
+
+                contador++;
+
+            }
+
+
+            rotasSalvas.push({
+
+                id:
+                    Date.now()+
+                    "_" +
+                    Math.random()
+                    .toString(36)
+                    .substring(2,8),
+
+                nome:nome,
+
+                data:
+                    rota.data||
+                    new Date().toISOString(),
+
+                locais:locaisValidos
+
+            });
+
+
+            importadas++;
+
+        }
+    );
+
+
+    if(!importadas){
+
+        alert(
+            "❌ O arquivo não contém uma rota válida."
+        );
+
+        return;
+
+    }
+
+
+    salvarRotasSalvas();
+
+    atualizarListaRotas();
+
+
+    alert(
+        `✅ ${importadas} ${
+            importadas===1
+            ?"rota foi importada."
+            :"rotas foram importadas."
+        }`
+    );
+
+}
+
+
+/* =========================================================
+   CÁLCULO DE DIREÇÃO
+========================================================= */
+
+function calcularAngulo(
+    lat1,
+    lon1,
+    lat2,
+    lon2
+){
+
+    const y=
+        Math.sin(
+            (lon2-lon1)*Math.PI/180
+        )*
+        Math.cos(
+            lat2*Math.PI/180
+        );
+
+    const x=
+        Math.cos(lat1*Math.PI/180)*
+        Math.sin(lat2*Math.PI/180)
+        -
+        Math.sin(lat1*Math.PI/180)*
+        Math.cos(lat2*Math.PI/180)*
+        Math.cos(
+            (lon2-lon1)*Math.PI/180
+        );
+
+    return(
+        Math.atan2(y,x)*
+        180/Math.PI+
+        360
+    )%360;
+
+}
+
+
+function diferencaAngulo(a,b){
+
+    return(
+        (b-a+540)%360
+    )-180;
+
+}
+
+
+function suavizarAngulo(
+    atual,
+    novo,
+    fator
+){
+
+    if(atual===null)
+        return novo;
+
+    return(
+        atual+
+        diferencaAngulo(
+            atual,
+            novo
+        )*fator
+    )%360;
+
+}
+
+
+/* =========================================================
+   DISTÂNCIA PONTO → SEGMENTO
+========================================================= */
+
+function pontoMaisProximoNoSegmento(
+    p,
+    a,
+    b
+){
+
+    const latMed=
+        ((p[0]+a[0]+b[0])/3)*
+        Math.PI/180;
+
+    const kx=
+        111320*Math.cos(latMed);
+
+    const ky=110540;
+
+    const px=p[1]*kx;
+
+    const py=p[0]*ky;
+
+    const ax=a[1]*kx;
+
+    const ay=a[0]*ky;
+
+    const bx=b[1]*kx;
+
+    const by=b[0]*ky;
+
+    const dx=bx-ax;
+
+    const dy=by-ay;
+
+    const comprimento=
+        dx*dx+dy*dy;
+
+    let t=0;
+
+    if(comprimento>0){
+
+        t=
+            ((px-ax)*dx+
+             (py-ay)*dy)/
+            comprimento;
+
+        t=limitar(
+            t,
+            0,
+            1
+        );
+
+    }
+
+    return[
+        a[0]+(b[0]-a[0])*t,
+        a[1]+(b[1]-a[1])*t
+    ];
+
+}
+
+
+/* =========================================================
+   ENCAIXAR GPS NA ESTRADA / ROTA
+========================================================= */
+
+function encontrarPontoNaRota(
+    posicao
+){
+
+    if(
+        !pontosRotaAtual||
+        pontosRotaAtual.length<2
+    )
+        return null;
+
+
+    let melhor=null;
+
+    let menor=Infinity;
+
+
+    for(
+        let i=0;
+        i<pontosRotaAtual.length-1;
+        i++
+    ){
+
+        const a=
+            pontosRotaAtual[i];
+
+        const b=
+            pontosRotaAtual[i+1];
+
+
+        const d1=
+            distanciaMetros(
+                posicao[0],
+                posicao[1],
+                a[0],
+                a[1]
+            );
+
+
+        const d2=
+            distanciaMetros(
+                posicao[0],
+                posicao[1],
+                b[0],
+                b[1]
+            );
+
+
+        if(
+            d1>CONFIG.distanciaBuscaEstrada&&
+            d2>CONFIG.distanciaBuscaEstrada
+        )
+            continue;
+
+
+        const ponto=
+            pontoMaisProximoNoSegmento(
+                posicao,
+                a,
+                b
+            );
+
+
+        const distancia=
+            distanciaMetros(
+                posicao[0],
+                posicao[1],
+                ponto[0],
+                ponto[1]
+            );
+
+
+        if(distancia<menor){
+
+            menor=distancia;
+
+            melhor={
+                ponto:ponto,
+                distancia:distancia,
+                indice:i
+            };
+
+        }
+
+    }
+
+
+    return melhor;
+
+}
+
+
+/* =========================================================
+   PREVISÃO DA POSIÇÃO
+========================================================= */
+
+function preverPosicao(
+    posicao,
+    velocidade,
+    direcao,
+    segundos
+){
+
+    if(
+        !posicao||
+        velocidade<CONFIG.velocidadeMinimaMovimento||
+        direcao===null
+    )
+        return posicao;
+
+
+    const distancia=
+        velocidade*segundos;
+
+
+    const angulo=
+        direcao*Math.PI/180;
+
+
+    const lat=
+        posicao[0]+
+        (
+            distancia*
+            Math.cos(angulo)
+        )/110540;
+
+
+    const lon=
+        posicao[1]+
+        (
+            distancia*
+            Math.sin(angulo)
+        )/
+        (
+            111320*
+            Math.cos(
+                posicao[0]*
+                Math.PI/180
+            )
+        );
+
+
+    return[
+        lat,
+        lon
+    ];
+
+}
+
+
+/* =========================================================
+   PROCESSAMENTO DO GPS
+========================================================= */
+
+function processarGPS(
+    position
+){
+
+    const c=
+        position.coords;
+
+
+    const lat=
+        c.latitude;
+
+    const lon=
+        c.longitude;
+
+
+    if(
+        !Number.isFinite(lat)||
+        !Number.isFinite(lon)
+    )
+        return;
+
+
+    const novaPosicao=[
+        lat,
+        lon
+    ];
+
+
+    const precisao=
+        Number.isFinite(c.accuracy)
+        ?c.accuracy
+        :999;
+
+
+    const agora=
+        position.timestamp||
+        Date.now();
+
+
+    precisaoAtual=
+        precisao;
+
+
+    if(!gpsBruto){
+
+        gpsBruto=
+            novaPosicao;
+
+        posicaoSuavizada=
+            novaPosicao;
+
+        minhaPosicao=
+            novaPosicao;
+
+        minhaPrecisao=
+            precisao;
+
+        ultimaPosicaoGPS=
+            novaPosicao;
+
+        ultimoTimestampGPS=
+            agora;
+
+
+        if(
+            Number.isFinite(c.speed)&&
+            c.speed>=0
+        ){
+
+            velocidadeAtual=
+                c.speed;
+
+        }
+
+
+        if(
+            Number.isFinite(c.heading)&&
+            c.heading>=0
+        ){
+
+            direcaoAtual=
+                c.heading;
+
+        }
+
+
+        atualizarMarcadorVTR(
+            novaPosicao,
+            true
+        );
+
+        return;
+
+    }
+
+
+    const tempoMs=
+        Math.max(
+            100,
+            agora-ultimoTimestampGPS
+        );
+
+
+    const tempoSegundos=
+        tempoMs/1000;
+
+
+    const distancia=
+        distanciaMetros(
+            gpsBruto[0],
+            gpsBruto[1],
+            novaPosicao[0],
+            novaPosicao[1]
+        );
+
+
+    let velocidadeGPS=
+        Number.isFinite(c.speed)&&
+        c.speed>=0
+        ?c.speed
+        :distancia/tempoSegundos;
+
+
+    velocidadeGPS=
+        limitar(
+            velocidadeGPS,
+            0,
+            CONFIG.velocidadeMaximaAceita/3.6
+        );
+
+
+    if(
+        velocidadeFiltrada===0
+    ){
+
+        velocidadeFiltrada=
+            velocidadeGPS;
+
+    }else{
+
+        velocidadeFiltrada=
+            velocidadeFiltrada*.65+
+            velocidadeGPS*.35;
+
+    }
+
+
+    velocidadeAtual=
+        velocidadeFiltrada;
+
+
+    let novaDirecao=null;
+
+
+    if(
+        Number.isFinite(c.heading)&&
+        c.heading>=0
+    ){
+
+        novaDirecao=
+            c.heading;
+
+    }else if(
+        distancia>=3
+    ){
+
+        novaDirecao=
+            calcularAngulo(
+                gpsBruto[0],
+                gpsBruto[1],
+                novaPosicao[0],
+                novaPosicao[1]
+            );
+
+    }
+
+
+    if(novaDirecao!==null){
+
+        direcaoFiltrada=
+            suavizarAngulo(
+                direcaoFiltrada,
+                novaDirecao,
+                .35
+            );
+
+        direcaoAtual=
+            direcaoFiltrada;
+
+    }
+
+
+    const distanciaEsperada=
+        Math.max(
+            30,
+            velocidadeFiltrada*
+            tempoSegundos*2+
+            precisao*1.5
+        );
+
+
+    const saltoSuspeito=
+        distancia>
+        Math.max(
+            CONFIG.distanciaMaximaSaltoGPS,
+            distanciaEsperada
+        );
+
+
+    gpsBruto=
+        novaPosicao;
+
+    minhaPrecisao=
+        precisao;
+
+
+    if(
+        saltoSuspeito&&
+        precisao>CONFIG.precisaoAceitavel
+    ){
+
+        ultimoTimestampGPS=
+            agora;
+
+        statusGPS.textContent=
+            `±${Math.round(precisao)}m`;
+
+        return;
+
+    }
+
+
+    let posicaoAlvo=
+        preverPosicao(
+            novaPosicao,
+            velocidadeFiltrada,
+            direcaoAtual,
+            CONFIG.previsaoSegundos
+        );
+
+
+    if(
+        patrulhamentoAtivo&&
+        pontosRotaAtual.length>=2
+    ){
+
+        const estrada=
+            encontrarPontoNaRota(
+                novaPosicao
+            );
+
+
+        if(
+            estrada&&
+            estrada.distancia<=
+            CONFIG.limiteAjusteEstrada
+        ){
+
+            let fatorEstrada=
+                precisao<=20?.85:
+                precisao<=40?.70:
+                precisao<=80?.50:
+                .30;
+
+
+            if(
+                velocidadeFiltrada>15
+            )
+                fatorEstrada*=.65;
+
+
+            posicaoAlvo=
+                interpolarPosicao(
+                    posicaoAlvo,
+                    estrada.ponto,
+                    fatorEstrada
+                );
+
+        }
+
+    }
+
+
+    let fator;
+
+
+    if(
+        velocidadeFiltrada<
+        CONFIG.velocidadeMinimaMovimento
+    ){
+
+        fator=
+            CONFIG.suavizacaoParado;
+
+    }else{
+
+        fator=
+            CONFIG.suavizacaoMovimento;
+
+    }
+
+
+    if(
+        precisao>CONFIG.precisaoRuim
+    )
+        fator*=.45;
+
+    else if(
+        precisao>CONFIG.precisaoAceitavel
+    )
+        fator*=.70;
+
+
+    if(
+        velocidadeFiltrada>15
+    )
+        fator=Math.max(
+            fator,
+            .65
+        );
+
+
+    posicaoSuavizada=
+        interpolarPosicao(
+            posicaoSuavizada,
+            posicaoAlvo,
+            fator
+        );
+
+
+    minhaPosicao=
+        posicaoSuavizada;
+
+
+    ultimoTimestampGPS=
+        agora;
+
+
+    atualizarMarcadorVTR(
+        posicaoSuavizada,
+        false
+    );
+
+}
+
+
+/* =========================================================
+   MARCADOR VTR
+========================================================= */
+
+function atualizarMarcadorVTR(
+    posicao,
+    inicial
+){
+
+    if(!marcadorVTR){
+
+        const icone=
+            L.divIcon({
+
+                className:"",
+
+                html:
+                    `<div class="vtr-ponto"></div>`,
+
+                iconSize:[20,20],
+
+                iconAnchor:[10,10]
+
+            });
+
+
+        marcadorVTR=
+            L.marker(
+                posicao,
+                {
+                    icon:icone,
+                    zIndexOffset:3000,
+                    interactive:false
+                }
+            ).addTo(mapa);
+
+    }else{
+
+        animarMarcadorVTR(
+            posicao
+        );
+
+    }
+
+
+    if(
+        inicial||
+        modoSeguirVTR
+    ){
+
+        manterVTRNoCentro(
+            posicao
+        );
+
+    }
+
+
+    statusGPS.textContent=
+        `±${Math.round(
+            minhaPrecisao
+        )}m`;
+
+}
+
+
+/* =========================================================
+   ANIMAÇÃO DO PONTO
+========================================================= */
+
+function animarMarcadorVTR(
+    destino
+){
+
+    if(!marcadorVTR)
+        return;
+
+
+    const inicio=
+        marcadorVTR.getLatLng();
+
+
+    const alvo=
+        L.latLng(
+            destino[0],
+            destino[1]
+        );
+
+
+    const distancia=
+        inicio.distanceTo(alvo);
+
+
+    const duracao=
+        limitar(
+            180+
+            distancia*4,
+            180,
+            600
+        );
+
+
+    if(animacaoVTR)
+        cancelAnimationFrame(
+            animacaoVTR
+        );
+
+
+    const inicioTempo=
+        performance.now();
+
+
+    function animar(
+        agora
+    ){
+
+        const progresso=
+            limitar(
+                (agora-inicioTempo)/
+                duracao,
+                0,
+                1
+            );
+
+
+        const t=
+            1-
+            Math.pow(
+                1-progresso,
+                3
+            );
+
+
+        const lat=
+            inicio.lat+
+            (alvo.lat-inicio.lat)*t;
+
+
+        const lon=
+            inicio.lng+
+            (alvo.lng-inicio.lng)*t;
+
+
+        marcadorVTR.setLatLng([
+            lat,
+            lon
+        ]);
+
+
+        if(progresso<1){
+
+            animacaoVTR=
+                requestAnimationFrame(
+                    animar
+                );
+
+        }else{
+
+            animacaoVTR=null;
+
+        }
+
+    }
+
+
+    animacaoVTR=
+        requestAnimationFrame(
+            animar
+        );
+
+}
+
+
+/* =========================================================
+   MANTER VTR NO CENTRO
+========================================================= */
+
+function manterVTRNoCentro(
+    posicao
+){
+
+    if(!modoSeguirVTR)
+        return;
+
+
+    const zoom=
+        mapa.getZoom()<
+        16
+        ?CONFIG.zoomVTR
+        :mapa.getZoom();
+
+
+    mapa.setView(
+        posicao,
+        zoom,
+        {
+            animate:false
+        }
+    );
+
+}
+
+
+/* =========================================================
+   MARCADORES DOS LOCAIS
+========================================================= */
+
+function criarIconeLocal(
+    local
+){
+
+    return L.divIcon({
+
+        className:"",
+
+        html:`
+
+        <div class="local-marker ${
+            local.visitado
+            ?"local-visitado"
+            :""
+        }">
+
+        <div class="local-nome">
+        ${escapeHTML(local.nome)}
+        </div>
+
+        <div class="local-pin"></div>
+
+        </div>
+
+        `,
+
+        iconSize:[32,42],
+
+        iconAnchor:[16,42],
+
+        popupAnchor:[0,-42]
+
+    });
+
+}
+
+
+function carregarLocais(){
+
+    marcadoresLocais.forEach(
+        marker=>{
+            mapa.removeLayer(marker);
+        }
+    );
+
+
+    marcadoresLocais=[];
+
+
+    let visitados=0;
+
+
+    locais.forEach(
+        (local,index)=>{
+
+            if(local.visitado)
+                visitados++;
+
+
+            const marker=
+                L.marker(
+                    local.coords,
+                    {
+                        icon:
+                            criarIconeLocal(
+                                local
+                            ),
+
+                        zIndexOffset:
+                            local.visitado
+                            ?500
+                            :1000
+                    }
+                ).addTo(mapa);
+
+
+            const popup=
+                document.createElement(
+                    "div"
+                );
+
+
+            popup.className=
+                "popup-local";
+
+
+            popup.innerHTML=`
+
+            <b>
+            ${escapeHTML(local.nome)}
+            </b>
+
+            <span>
+            ${
+                local.visitado
+                ?"✅ Visitado"
+                :"📍 Pendente"
+            }
+            </span>
+
+            `;
+
+
+            const btnStatus=
+                document.createElement(
+                    "button"
+                );
+
+
+            btnStatus.className=
+                local.visitado
+                ?"btn-pop btn-pop-pendente"
+                :"btn-pop btn-pop-visita";
+
+
+            btnStatus.textContent=
+                local.visitado
+                ?"🔄 Marcar pendente"
+                :"✅ Marcar visitado";
+
+
+            btnStatus.onclick=()=>{
+
+                alternarStatusLocal(
+                    index,
+                    !local.visitado
+                );
+
+            };
+
+
+            popup.appendChild(
+                btnStatus
+            );
+
+
+            const btnNome=
+                document.createElement(
+                    "button"
+                );
+
+
+            btnNome.className=
+                "btn-pop";
+
+
+            btnNome.style.background=
+                "#6366f1";
+
+
+            btnNome.textContent=
+                "✏️ Alterar nome";
+
+
+            btnNome.onclick=()=>{
+
+                const novoNome=
+                    prompt(
+                        "Nome do local:",
+                        local.nome
+                    );
+
+
+                if(
+                    novoNome&&
+                    novoNome.trim()
+                ){
+
+                    locais[index].nome=
+                        novoNome.trim();
+
+                    salvarLocais();
+
+                }
+
+            };
+
+
+            popup.appendChild(
+                btnNome
+            );
+
+
+            const btnDeletar=
+                document.createElement(
+                    "button"
+                );
+
+
+            btnDeletar.className=
+                "btn-pop btn-pop-deletar";
+
+
+            btnDeletar.textContent=
+                "🗑️ Excluir local";
+
+
+            btnDeletar.onclick=()=>{
+
+                removerLocal(index);
+
+            };
+
+
+            popup.appendChild(
+                btnDeletar
+            );
+
+
+            marker.bindPopup(
+                popup
+            );
+
+
+            marcadoresLocais.push(
+                marker
+            );
+
+        }
+    );
+
+
+    if(!patrulhamentoAtivo){
+
+        textoStatus.textContent=
+            `📍 Locais: ${
+                visitados
+            }/${
+                locais.length
+            } visitados.`;
+
+    }
+
+}
+
+
+/* =========================================================
+   ADICIONAR LOCAL
+========================================================= */
+
+mapa.on(
+    "click",
+    e=>{
+
+        if(locaisFixos)
+            return;
+
+
+        const nome=
+            prompt(
+                "Digite o nome deste local:"
+            );
+
+
+        if(
+            !nome||
+            !nome.trim()
+        )
+            return;
+
+
+        locais.push({
+
+            coords:[
+                e.latlng.lat,
+                e.latlng.lng
+            ],
+
+            nome:nome.trim(),
+
+            visitado:false
+
+        });
+
+
+        salvarLocais();
+
+    }
+);
+
+
+/* =========================================================
+   CONTROLE DO MAPA
+========================================================= */
+
+mapa.on(
+    "dragstart",
+    ()=>{
+        modoSeguirVTR=false;
+    }
+);
+
+
+function alternarTrava(){
+
+    locaisFixos=!locaisFixos;
+
+
+    const btn=
+        document.getElementById(
+            "btnTrava"
+        );
+
+
+    btn.textContent=
+        locaisFixos
+        ?"🔒"
+        :"🔓";
+
+
+    btn.classList.toggle(
+        "fixo",
+        locaisFixos
+    );
+
+}
+
+
+function centralizarVTR(){
+
+    if(!minhaPosicao){
+
+        alert(
+            "GPS não disponível."
+        );
+
+        return;
+
+    }
+
+
+    modoSeguirVTR=true;
+
+
+    mapa.setView(
+        minhaPosicao,
+        CONFIG.zoomVTR,
+        {
+            animate:false
+        }
+    );
+
+}
+
+
+/* =========================================================
+   GPS
+========================================================= */
+
+function iniciarGPS(){
+
+    if(!navigator.geolocation){
+
+        alert(
+            "GPS indisponível neste navegador."
+        );
+
+        return;
+
+    }
+
+
+    if(watchId!==null){
+
+        navigator.geolocation.clearWatch(
+            watchId
+        );
+
+    }
+
+
+    gpsBruto=null;
+
+    posicaoSuavizada=null;
+
+    ultimaPosicaoGPS=null;
+
+    velocidadeFiltrada=0;
+
+    direcaoFiltrada=null;
+
+
+    statusGPS.textContent=
+        "Buscando...";
+
+
+    watchId=
+        navigator.geolocation.watchPosition(
+
+            atualizarGPS,
+
+            erroGPS,
+
+            {
+
+                enableHighAccuracy:true,
+
+                maximumAge:1000,
+
+                timeout:10000
+
+            }
+
+        );
+
+}
+
+
+function erroGPS(error){
+
+    if(
+        error&&
+        error.code===error.PERMISSION_DENIED
+    ){
+
+        statusGPS.textContent=
+            "GPS bloqueado";
+
+    }else{
+
+        statusGPS.textContent=
+            "GPS aguardando";
+
+    }
+
+}
+
+
+/* =========================================================
+   ATUALIZAÇÃO GPS
+========================================================= */
+
+function atualizarGPS(
+    position
+){
+
+    processarGPS(
+        position
+    );
+
+
+    if(
+        !minhaPosicao
+    )
+        return;
+
+
+    if(
+        patrulhamentoAtivo
+    ){
+
+        atualizarLinhaComAvancoVTR();
+
+        verificarChegada();
+
+        verificarDesvio();
+
+    }
+
+}
+
+
+/* =========================================================
+   AVANÇO DA ROTA
+========================================================= */
+
+function atualizarLinhaComAvancoVTR(){
+
+    if(
+        !rotaAtual||
+        pontosRotaAtual.length<2||
+        !minhaPosicao
+    )
+        return;
+
+
+    let melhorIndice=0;
+
+    let menorDistancia=Infinity;
+
+
+    for(
+        let i=0;
+        i<pontosRotaAtual.length;
+        i++
+    ){
+
+        const p=
+            pontosRotaAtual[i];
+
+
+        const d=
+            distanciaMetros(
+                minhaPosicao[0],
+                minhaPosicao[1],
+                p[0],
+                p[1]
+            );
+
+
+        if(d<menorDistancia){
+
+            menorDistancia=d;
+
+            melhorIndice=i;
+
+        }
+
+    }
+
+
+    if(
+        melhorIndice>0&&
+        menorDistancia<=
+        CONFIG.distanciaAvancoRota
+    ){
+
+        pontosRotaAtual=
+            pontosRotaAtual.slice(
+                melhorIndice
+            );
+
+
+        rotaAtual.setLatLngs(
+            pontosRotaAtual
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   PATRULHAMENTO
+========================================================= */
+
+function iniciarPatrulhamento(){
+
+    if(!minhaPosicao){
+
+        alert(
+            "Aguarde o GPS."
+        );
+
+        return;
+
+    }
+
+
+    if(
+        !locais.some(
+            local=>!local.visitado
+        )
+    ){
+
+        alert(
+            "Todos os locais já foram visitados!"
+        );
+
+        return;
+
+    }
+
+
+    patrulhamentoAtivo=true;
+
+    modoSeguirVTR=true;
+
+    indiceLocalAtual=null;
+
+    encontrarLocalMaisProximo();
+
+}
+
+
+/* =========================================================
+   PRÓXIMO LOCAL
+========================================================= */
+
+async function encontrarLocalMaisProximo(){
+
+    if(
+        !patrulhamentoAtivo||
+        !minhaPosicao||
+        calculando
+    )
+        return;
+
+
+    const pendentes=[];
+
+
+    locais.forEach(
+        (local,index)=>{
+
+            if(!local.visitado)
+                pendentes.push(index);
+
+        }
+    );
+
+
+    if(!pendentes.length){
+
+        finalizarPatrulhamento();
+
+        return;
+
+    }
+
+
+    calculando=true;
+
+
+    textoStatus.textContent=
+        "🔎 Buscando próximo local...";
+
+
+    try{
+
+        if(
+            pendentes.length===1
+        ){
+
+            indiceLocalAtual=
+                pendentes[0];
+
+        }else{
+
+            const coordenadas=[
+
+                `${minhaPosicao[1]},${minhaPosicao[0]}`,
+
+                ...pendentes.map(
+                    i=>
+                    `${locais[i].coords[1]},${locais[i].coords[0]}`
+                )
+
+            ].join(";");
+
+
+            const url=
+                "https://router.project-osrm.org/table/v1/driving/"+
+                coordenadas+
+                "?sources=0&annotations=duration,distance";
+
+
+            const resposta=
+                await fetch(url);
+
+
+            if(!resposta.ok)
+                throw new Error();
+
+
+            const dados=
+                await resposta.json();
+
+
+            const tempos=
+                dados.durations?.[0];
+
+
+            if(!tempos)
+                throw new Error();
+
+
+            let melhor=-1;
+
+            let menor=Infinity;
+
+
+            for(
+                let i=1;
+                i<tempos.length;
+                i++
+            ){
+
+                if(
+                    tempos[i]!==null&&
+                    tempos[i]<menor
+                ){
+
+                    menor=tempos[i];
+
+                    melhor=i-1;
+
+                }
+
+            }
+
+
+            if(melhor<0)
+                throw new Error();
+
+
+            indiceLocalAtual=
+                pendentes[melhor];
+
+        }
+
+
+        await desenharRotaAteLocal();
+
+
+    }catch(e){
+
+        escolherPorDistancia(
+            pendentes
+        );
+
+    }finally{
+
+        calculando=false;
+
+    }
+
+}
+
+
+function escolherPorDistancia(
+    pendentes
+){
+
+    let menor=Infinity;
+
+    let escolhido=
+        pendentes[0];
+
+
+    pendentes.forEach(
+        index=>{
+
+            const local=
+                locais[index];
+
+
+            const d=
+                distanciaMetros(
+
+                    minhaPosicao[0],
+                    minhaPosicao[1],
+
+                    local.coords[0],
+                    local.coords[1]
+
+                );
+
+
+            if(d<menor){
+
+                menor=d;
+
+                escolhido=index;
+
+            }
+
+        }
+    );
+
+
+    indiceLocalAtual=
+        escolhido;
+
+
+    desenharRotaAteLocal();
+
+}
+
+
+/* =========================================================
+   ROTA
+========================================================= */
+
+async function desenharRotaAteLocal(){
+
+    if(
+        indiceLocalAtual===null||
+        !locais[indiceLocalAtual]||
+        !minhaPosicao
+    )
+        return;
+
+
+    const destino=
+        locais[indiceLocalAtual];
+
+
+    limparRota();
+
+
+    const url=
+        `https://router.project-osrm.org/route/v1/driving/`+
+        `${minhaPosicao[1]},${minhaPosicao[0]};`+
+        `${destino.coords[1]},${destino.coords[0]}`+
+        `?overview=full&geometries=geojson&steps=true`;
+
+
+    const resposta=
+        await fetch(url);
+
+
+    if(!resposta.ok)
+        throw new Error();
+
+
+    const dados=
+        await resposta.json();
+
+
+    if(
+        !dados.routes||
+        !dados.routes.length
+    )
+        throw new Error();
+
+
+    const rota=
+        dados.routes[0];
+
+
+    pontosRotaAtual=
+        rota.geometry.coordinates.map(
+            p=>[
+                p[1],
+                p[0]
+            ]
+        );
+
+
+    rotaAtual=
+        L.polyline(
+
+            pontosRotaAtual,
+
+            {
+
+                color:"#2563eb",
+
+                weight:6,
+
+                opacity:.9,
+
+                dashArray:"12 10",
+
+                lineCap:"round",
+
+                lineJoin:"round"
+
+            }
+
+        ).addTo(mapa);
+
+
+    rotaAtual.bringToFront();
+
+
+    const btnGoogleMaps=
+        document.getElementById(
+            "btnGoogleMaps"
+        );
+
+
+    btnGoogleMaps.href=
+        `https://www.google.com/maps/dir/?api=1`+
+        `&destination=${destino.coords[0]},${destino.coords[1]}`+
+        `&travelmode=driving`;
+
+
+    btnGoogleMaps.classList.remove(
+        "desativado"
+    );
+
+
+    textoStatus.innerHTML=
+        `🔵 <b>${escapeHTML(
+            destino.nome
+        )}</b>`+
+        ` • 📏 ${formatarDistancia(
+            rota.distance
+        )}`+
+        ` • ⏱️ ${formatarTempo(
+            rota.duration
+        )}`;
+
+
+    ultimoRecalculo=
+        Date.now();
+
+
+    carregarLocais();
+
+}
+
+
+/* =========================================================
+   LIMPAR ROTA
+========================================================= */
+
+function limparRota(){
+
+    if(rotaAtual)
+        mapa.removeLayer(
+            rotaAtual
+        );
+
+
+    rotaAtual=null;
+
+    pontosRotaAtual=[];
+
+
+    const btnGoogleMaps=
+        document.getElementById(
+            "btnGoogleMaps"
+        );
+
+
+    btnGoogleMaps.href="#";
+
+    btnGoogleMaps.classList.add(
+        "desativado"
+    );
+
+}
+
+
+/* =========================================================
+   CHEGADA
+========================================================= */
+
+function verificarChegada(){
+
+    if(
+        indiceLocalAtual===null||
+        !locais[indiceLocalAtual]||
+        !minhaPosicao||
+        minhaPrecisao>
+        CONFIG.precisaoMaxima
+    )
+        return;
+
+
+    const destino=
+        locais[indiceLocalAtual];
+
+
+    const distancia=
+        distanciaMetros(
+
+            minhaPosicao[0],
+            minhaPosicao[1],
+
+            destino.coords[0],
+            destino.coords[1]
+
+        );
+
+
+    if(
+        distancia<=
+        CONFIG.raioChegada
+    ){
+
+        confirmacoesChegada++;
+
+    }else{
+
+        confirmacoesChegada=0;
+
+    }
+
+
+    if(
+        confirmacoesChegada>=2
+    ){
+
+        concluirLocal();
+
+    }
+
+}
+
+
+/* =========================================================
+   CONCLUIR
+========================================================= */
+
+function concluirLocal(){
+
+    if(
+        indiceLocalAtual===null||
+        !locais[indiceLocalAtual]
+    )
+        return;
+
+
+    const index=
+        indiceLocalAtual;
+
+
+    const nome=
+        locais[index].nome;
+
+
+    tocarSomChegada();
+
+
+    locais[index].visitado=true;
+
+
+    indiceLocalAtual=null;
+
+    confirmacoesChegada=0;
+
+
+    limparRota();
+
+    salvarLocais();
+
+
+    textoStatus.textContent=
+        `✅ ${nome} visitado! Buscando próximo...`;
+
+
+    setTimeout(
+        encontrarLocalMaisProximo,
+        500
+    );
+
+}
+
+
+/* =========================================================
+   DESVIO
+========================================================= */
+
+function verificarDesvio(){
+
+    if(
+        !patrulhamentoAtivo||
+        !pontosRotaAtual.length||
+        !minhaPosicao||
+        indiceLocalAtual===null
+    )
+        return;
+
+
+    const estrada=
+        encontrarPontoNaRota(
+            minhaPosicao
+        );
+
+
+    const menor=
+        estrada
+        ?estrada.distancia
+        :Infinity;
+
+
+    if(
+        menor>
+        CONFIG.distanciaMaximaForaRota&&
+        Date.now()-
+        ultimoRecalculo>
+        CONFIG.intervaloRecalculo
+    ){
+
+        recalcularRotaAtual();
+
+    }
+
+}
+
+
+/* =========================================================
+   RECALCULAR
+========================================================= */
+
+async function recalcularRotaAtual(){
+
+    if(
+        calculando||
+        indiceLocalAtual===null
+    )
+        return;
+
+
+    calculando=true;
+
+
+    try{
+
+        await desenharRotaAteLocal();
+
+    }catch(e){
+
+        console.warn(
+            "Erro ao recalcular rota:",
+            e
+        );
+
+    }finally{
+
+        calculando=false;
+
+    }
+
+}
+
+
+/* =========================================================
+   STATUS LOCAL
+========================================================= */
+
+function alternarStatusLocal(
+    index,
+    visitado
+){
+
+    if(!locais[index])
+        return;
+
+
+    locais[index].visitado=
+        visitado;
+
+
+    if(
+        index===indiceLocalAtual&&
+        visitado
+    ){
+
+        indiceLocalAtual=null;
+
+        limparRota();
+
+
+        if(patrulhamentoAtivo){
+
+            setTimeout(
+                encontrarLocalMaisProximo,
+                200
+            );
+
+        }
+
+    }
+
+
+    salvarLocais();
+
+}
+
+
+/* =========================================================
+   RESET
+========================================================= */
+
+function resetarStatusLocais(){
+
+    if(
+        !confirm(
+            "Deseja marcar TODOS os locais como pendentes?"
+        )
+    )
+        return;
+
+
+    locais.forEach(
+        local=>{
+            local.visitado=false;
+        }
+    );
+
+
+    indiceLocalAtual=null;
+
+    limparRota();
+
+    salvarLocais();
+
+
+    if(patrulhamentoAtivo){
+
+        setTimeout(
+            encontrarLocalMaisProximo,
+            300
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   REMOVER
+========================================================= */
+
+function removerLocal(
+    index
+){
+
+    if(!locais[index])
+        return;
+
+
+    const eraDestino=
+        index===indiceLocalAtual;
+
+
+    locais.splice(
+        index,
+        1
+    );
+
+
+    indiceLocalAtual=null;
+
+    limparRota();
+
+    salvarLocais();
+
+
+    if(
+        eraDestino&&
+        patrulhamentoAtivo
+    ){
+
+        setTimeout(
+            encontrarLocalMaisProximo,
+            300
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   FINALIZAR
+========================================================= */
+
+function finalizarPatrulhamento(){
+
+    patrulhamentoAtivo=false;
+
+    indiceLocalAtual=null;
+
+    limparRota();
+
+
+    textoStatus.textContent=
+        "🏁 Todos os locais foram visitados!";
+
+
+    carregarLocais();
+
+}
+
+
+/* =========================================================
+   EXCLUIR TODOS
+========================================================= */
+
+function limparTudo(){
+
+    if(
+        !confirm(
+            "Deseja EXCLUIR DEFINITIVAMENTE todos os locais?"
+        )
+    )
+        return;
+
+
+    locais=[];
+
+    patrulhamentoAtivo=false;
+
+    indiceLocalAtual=null;
+
+    limparRota();
+
+
+    localStorage.removeItem(
+        "meusLocais"
+    );
+
+
+    carregarLocais();
+
+}
+
+
+/* =========================================================
+   PESQUISA
+========================================================= */
+
+btnPesquisar.onclick=
+    pesquisarEndereco;
+
+
+campoPesquisa.addEventListener(
+    "keydown",
+    e=>{
+
+        if(e.key==="Enter")
+            pesquisarEndereco();
+
+    }
+);
+
+
+async function pesquisarEndereco(){
+
+    const texto=
+        campoPesquisa.value.trim();
+
+
+    if(!texto)
+        return;
+
+
+    resultadosPesquisa.style.display=
+        "block";
+
+
+    resultadosPesquisa.innerHTML=
+        `
+        <div class="resultado">
+        🔎 Procurando...
+        </div>
+        `;
+
+
+    try{
+
+        let url;
+
+
+        if(minhaPosicao){
+
+            const viewbox=
+                criarViewBox(
+                    minhaPosicao[0],
+                    minhaPosicao[1]
+                );
+
+
+            url=
+                "https://nominatim.openstreetmap.org/search"+
+                `?format=json`+
+                `&limit=10`+
+                `&addressdetails=1`+
+                `&q=${encodeURIComponent(texto)}`+
+                `&viewbox=${viewbox}`+
+                `&bounded=0`;
+
+        }else{
+
+            url=
+                "https://nominatim.openstreetmap.org/search"+
+                `?format=json`+
+                `&limit=10`+
+                `&addressdetails=1`+
+                `&q=${encodeURIComponent(texto)}`;
+
+        }
+
+
+        const resposta=
+            await fetch(
+                url,
+                {
+                    headers:{
+                        "Accept-Language":
+                            "pt-BR"
+                    }
+                }
+            );
+
+
+        if(!resposta.ok)
+            throw new Error();
+
+
+        const resultados=
+            await resposta.json();
+
+
+        mostrarResultadosPesquisa(
+            resultados
+        );
+
+
+    }catch(e){
+
+        resultadosPesquisa.innerHTML=
+            `
+            <div class="resultado">
+            ❌ Não foi possível pesquisar.
+            </div>
+            `;
+
+    }
+
+}
+
+
+/* =========================================================
+   VIEWBOX
+========================================================= */
+
+function criarViewBox(
+    lat,
+    lon
+){
+
+    const delta=.5;
+
+
+    return(
+        `${lon-delta},${lat+delta},`+
+        `${lon+delta},${lat-delta}`
+    );
+
+}
+
+
+/* =========================================================
+   RESULTADOS
+========================================================= */
+
+function mostrarResultadosPesquisa(
+    resultados
+){
+
+    resultadosPesquisa.innerHTML="";
+
+
+    if(!resultados.length){
+
+        resultadosPesquisa.innerHTML=
+            `
+            <div class="resultado">
+            Nenhum resultado encontrado.
+            </div>
+            `;
+
+        return;
+
+    }
+
+
+    if(minhaPosicao){
+
+        resultados.forEach(
+            resultado=>{
+
+                resultado._distancia=
+                    distanciaMetros(
+
+                        minhaPosicao[0],
+                        minhaPosicao[1],
+
+                        Number(
+                            resultado.lat
+                        ),
+
+                        Number(
+                            resultado.lon
+                        )
+
+                    );
+
+            }
+        );
+
+
+        resultados.sort(
+            (a,b)=>
+                a._distancia-
+                b._distancia
+        );
+
+    }
+
+
+    resultados.forEach(
+        resultado=>{
+
+            const item=
+                document.createElement(
+                    "div"
+                );
+
+
+            item.className=
+                "resultado";
+
+
+            const distancia=
+                resultado._distancia!==undefined
+                ?` • ${formatarDistancia(
+                    resultado._distancia
+                )}`
+                :"";
+
+
+            item.innerHTML=
+                `
+                <b>
+                ${escapeHTML(
+                    resultado.display_name
+                )}
+                </b>
+
+                <small>
+                Toque para marcar este local
+                ${distancia}
+                </small>
+                `;
+
+
+            item.onclick=()=>{
+
+                marcarResultadoPesquisa(
+                    resultado
+                );
+
+            };
+
+
+            resultadosPesquisa.appendChild(
+                item
+            );
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   MARCAR RESULTADO
+========================================================= */
+
+function marcarResultadoPesquisa(
+    resultado
+){
+
+    const nome=
+        prompt(
+
+            "Digite o nome que aparecerá no mapa:",
+
+            extrairNomeResultado(
+                resultado
+            )
+
+        );
+
+
+    if(
+        !nome||
+        !nome.trim()
+    )
+        return;
+
+
+    const coords=[
+
+        Number(resultado.lat),
+
+        Number(resultado.lon)
+
+    ];
+
+
+    locais.push({
+
+        coords:coords,
+
+        nome:nome.trim(),
+
+        visitado:false
+
+    });
+
+
+    salvarLocais();
+
+
+    resultadosPesquisa.style.display=
+        "none";
+
+
+    campoPesquisa.value="";
+
+
+    mapa.setView(
+        coords,
+        18,
+        {
+            animate:true
+        }
+    );
+
+
+    const marcador=
+        marcadoresLocais[
+            marcadoresLocais.length-1
+        ];
+
+
+    if(marcador)
+        marcador.openPopup();
+
+}
+
+
+/* =========================================================
+   NOME DO RESULTADO
+========================================================= */
+
+function extrairNomeResultado(
+    resultado
+){
+
+    if(
+        resultado.address?.road
+    )
+        return resultado.address.road;
+
+
+    if(
+        resultado.address?.amenity
+    )
+        return resultado.address.amenity;
+
+
+    if(
+        resultado.address?.square
+    )
+        return resultado.address.square;
+
+
+    return "Novo local";
+
+}
+
+
+/* =========================================================
+   FECHAR PESQUISA
+========================================================= */
+
+document.addEventListener(
+    "click",
+    e=>{
+
+        if(
+            !e.target.closest(
+                "#pesquisa"
+            )
+        ){
+
+            resultadosPesquisa.style.display=
+                "none";
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   INICIALIZAÇÃO
+========================================================= */
+
+carregarLocais();
+
+</script>
+
+</body>
+</html>
